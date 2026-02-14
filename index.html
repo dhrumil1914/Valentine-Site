@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Valentine</title>
+  <style>
+    :root { --pink:#ff4d88; }
+
+    * { box-sizing: border-box; }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      background: linear-gradient(135deg, #ffd6e7, #ffeef5);
+      font-family: Arial, sans-serif;
+      overflow:hidden;
+      padding: 24px;
+    }
+
+    .card{
+      width: min(520px, 92vw);
+      background:#fff;
+      padding: clamp(20px, 5vw, 36px);
+      border-radius: 20px;
+      text-align:center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+      position: relative;
+      z-index: 2;
+    }
+
+    h1{
+      margin:0 0 18px;
+      font-size: clamp(20px, 5.5vw, 30px);
+      line-height: 1.2;
+    }
+
+    p{
+      margin: 10px 0 0;
+      font-size: clamp(14px, 3.8vw, 18px);
+    }
+
+    .btnRow{
+      display:flex;
+      gap: 12px;
+      justify-content:center;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    button{
+      -webkit-tap-highlight-color: transparent;
+      padding: 12px 22px;
+      border:none;
+      border-radius: 999px;
+      font-size: 16px;
+      cursor:pointer;
+      transition: transform .12s ease, filter .12s ease;
+      touch-action: manipulation;
+      min-width: 110px;
+    }
+    button:active{ transform: scale(0.97); }
+
+    #yesBtn{
+      background: var(--pink);
+      color:#fff;
+    }
+    #yesBtn:hover{ filter: brightness(0.98); }
+
+    #noBtn{
+      background:#eee;
+      position: relative;
+    }
+
+    .hidden{ display:none; }
+
+    /* Hearts layer */
+    #hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+    .heart {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      transform: rotate(45deg);
+      opacity: 0.9;
+      animation: floatUp linear forwards;
+      filter: drop-shadow(0 6px 10px rgba(0,0,0,0.08));
+    }
+    .heart::before,
+    .heart::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: inherit;
+      border-radius: 50%;
+    }
+    .heart::before { left: -9px; top: 0; }
+    .heart::after  { left: 0; top: -9px; }
+
+    @keyframes floatUp {
+      from { transform: translateY(0) rotate(45deg); opacity: 0; }
+      10%  { opacity: 0.9; }
+      to   { transform: translateY(-120vh) rotate(45deg); opacity: 0; }
+    }
+
+    /* Mobile comfort */
+    @media (max-width: 420px){
+      button { width: 44%; min-width: 130px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="hearts" aria-hidden="true"></div>
+
+  <div class="card" id="card">
+    <h1>Raj, will you be my Valentine? ❤️</h1>
+    <div class="btnRow">
+      <button id="yesBtn">Yes</button>
+      <button id="noBtn">No</button>
+    </div>
+    <p style="opacity:.6;margin-top:14px;">(Try pressing “No” 😌)</p>
+  </div>
+
+  <div class="card hidden" id="success">
+    <h1>Yayyy ❤️🎉</h1>
+    <p>You just made my day!</p>
+  </div>
+
+  <script>
+    const noBtn = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+    const card = document.getElementById("card");
+    const success = document.getElementById("success");
+    const heartsLayer = document.getElementById("hearts");
+
+    // Move "No" button within a safe area (works on mobile too)
+    function dodgeNo() {
+      const cardRect = card.getBoundingClientRect();
+      const btnRect  = noBtn.getBoundingClientRect();
+
+      const pad = 12;
+      const maxX = cardRect.width - btnRect.width - pad;
+      const maxY = cardRect.height - btnRect.height - pad;
+
+      // keep it inside the card area
+      const x = Math.max(pad, Math.random() * maxX);
+      const y = Math.max(pad + 70, Math.random() * maxY); // avoid title area
+
+      noBtn.style.position = "absolute";
+      noBtn.style.left = x + "px";
+      noBtn.style.top  = y + "px";
+    }
+
+    // Desktop hover + mobile tap
+    noBtn.addEventListener("mouseover", dodgeNo);
+    noBtn.addEventListener("touchstart", (e) => { e.preventDefault(); dodgeNo(); }, { passive:false });
+
+    yesBtn.addEventListener("click", () => {
+      card.classList.add("hidden");
+      success.classList.remove("hidden");
+      burstHearts(18);
+    });
+
+    // Hearts animation
+    function spawnHeart(x = Math.random() * window.innerWidth) {
+      const heart = document.createElement("div");
+      heart.className = "heart";
+
+      const size = 10 + Math.random() * 18;
+      heart.style.width = size + "px";
+      heart.style.height = size + "px";
+
+      heart.style.left = x + "px";
+      heart.style.bottom = (-20 - Math.random() * 30) + "px";
+
+      const duration = 3 + Math.random() * 3.5;
+      heart.style.animationDuration = duration + "s";
+
+      const drift = (Math.random() * 120 - 60);
+      heart.style.transform = `translateX(${drift}px) rotate(45deg)`;
+
+      const colors = ["#ff4d88", "#ff77a9", "#ff3b6d", "#ff9bbd", "#ff5aa5"];
+      heart.style.background = colors[(Math.random() * colors.length) | 0];
+
+      heartsLayer.appendChild(heart);
+      heart.addEventListener("animationend", () => heart.remove());
+    }
+
+    function burstHearts(n=10){
+      const mid = window.innerWidth/2;
+      for(let i=0;i<n;i++){
+        setTimeout(() => spawnHeart(mid + (Math.random()*180 - 90)), i*40);
+      }
+    }
+
+    // Continuous gentle hearts
+    setInterval(() => spawnHeart(), 350);
+  </script>
+</body>
+</html>
